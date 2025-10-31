@@ -1,27 +1,37 @@
-# Backend - Swipe Invoice Extraction
+# Automated Data Extraction and Invoice Management (Swipe)
 
-This is a minimal Express backend to accept uploads and return structured JSON for invoices, products and customers.
+This repository contains a full-stack prototype for "Automated Data Extraction and Invoice Management".
 
-Main endpoints
-- POST /api/upload - accepts form-data file field `file`
+Overview
+- Backend: Node.js + Express handling file uploads and running an extraction pipeline (Gemini if configured, otherwise PDF text extraction + OCR fallback + Excel parsing).
+- Frontend: React + Vite with Redux Toolkit for central state (Invoices, Products, Customers). Upload files, review extracted data, edit missing fields, and keep related entities in sync.
 
-How it works
-- If `GEMINI_API_KEY` is present in env, extractor will attempt to call Gemini (stubbed currently).
-- Otherwise extractor uses `pdf-parse` to extract text and a simple heuristic parser to build invoice objects.
+Folders
+- `backend/` - Express server and extraction scripts
+- `frontend/` - React app (Vite) with Redux
+- `assignment_test_cases/` - provided invoices and test PDFs used by the batch runner
 
 Quickstart
-1. cd backend
-2. npm install
-3. npm run dev
-4. POST to http://localhost:4000/api/upload with form-data `file` field
+1. Backend
+	- cd backend
+	- npm install
+	- npm run dev
+	- POST to http://localhost:4000/api/upload with form-data `file` field
+	- `npm run process-testcases` will run the batch processor against `assignment_test_cases/*` and write per-file `.extracted.json` outputs and a `process_results.json` summary.
 
-Processing testcases
-- `npm run process-testcases` will process files under `assignment_test_cases/*` and write `.extracted.json` files and a `process_results.json` log.
+2. Frontend
+	- cd frontend
+	- npm install
+	- npm run dev
+	- Open the Vite URL and use the Upload panel to send files to the backend. Missing fields appear in the Missing Fields panel for quick edits.
 
- Env
- - GEMINI_API_KEY (optional) - if you have Gemini API credentials, you can wire them into `src/services/extractor.js`.
+Environment / Notes
+- `GEMINI_API_KEY` (optional) — when present the extractor will attempt to call Gemini (stubbed) for document processing. Without it the extractor falls back to `pdf-parse`, `tesseract.js` for images, and `xlsx` for spreadsheets.
+- Scanned PDFs may require converting pages to images before OCR (tools such as Poppler). The extractor currently flags scanned PDFs with `extracted.needs_ocr` and a short message when direct text extraction fails.
+- The batch runner skips files ending with `.extracted.json` to avoid recursive processing artifacts.
 
- OCR notes:
- - This project includes a tesseract.js-based fallback for image OCR (PNG/JPG). That dependency is declared in `package.json`.
- - Scanned PDFs (image-based PDFs) often require converting PDF pages to images before OCR. That conversion typically requires native tools such as Poppler (pdfimages) or other PDF->image utilities. In this prototype the extractor uses `pdf-parse` first; if the parsed text is empty/very short, the extractor will return a result flagged with `extracted.needs_ocr = true` and a message describing next steps.
- - For better accuracy on scanned PDFs install Poppler and extend `src/services/extractor.js` to convert pages to images and then run tesseract OCR on those images. Alternatively provide a Gemini (document/vision) API key — Gemini can process scanned documents and return structured output.
+See `backend/README.md` and `frontend/README.md` for more implementation details and deployment notes.
+
+---
+
+If you want, I can now finish the rebase and push the full project history to the remote (resolve conflicts and complete the push). 
